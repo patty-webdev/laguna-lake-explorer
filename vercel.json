@@ -1,5 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "outputDirectory": "."
+  "outputDirectory": ".",
+  "redirects": [
+    { "source": "/index.html", "destination": "/", "permanent": true },
+    { "source": "/pages/index.html", "destination": "/", "permanent": true },
+    { "source": "/presentation.html", "destination": "/pages/presentation.html", "permanent": true }
+  ]
 }

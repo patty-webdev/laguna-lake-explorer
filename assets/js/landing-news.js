@@ -118,7 +118,7 @@
     image.referrerPolicy = 'no-referrer';
     function loadLakePhoto() {
       caption.hidden = false;
-      image.src = './public/laguna-news-fallback.jpg';
+      image.src = '/public/laguna-news-fallback.jpg';
       image.addEventListener('error', () => thumbnail.replaceChildren(), { once: true });
     }
     if (article.image) {

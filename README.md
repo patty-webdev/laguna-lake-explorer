@@ -6,22 +6,22 @@ The app is built with HTML, CSS, JavaScript, and MapLibre GL JS. The map and res
 
 ## Run locally
 
-Open the project folder in VS Code. With the **Live Server** extension installed, right-click **index.html** and select **Open with Live Server**. You can also run this command from a terminal in the project folder.
+Open the repository root in VS Code. With the **Live Server** extension installed, right-click **index.html** and select **Open with Live Server**. You can also run this command from a terminal at the repository root.
 
     python -m http.server 8000
 
-Open [http://localhost:8000](http://localhost:8000). On Windows, use **py** in place of **python** if needed. Serve the folder over HTTP so the browser can fetch its JSON, CSV, and GeoJSON files. Use a WebGL-capable browser with internet access for MapLibre and the external tile providers.
+Open [http://localhost:8000/](http://localhost:8000/). On Windows, use **py** in place of **python** if needed. Serve the repository root over HTTP so the browser can fetch its assets and data. Use a WebGL-capable browser with internet access for MapLibre and the external tile providers.
 
 ## Private presentation on Vercel
 
-1. Import the repository into Vercel using the **Other** framework preset and leave **Root Directory** at the repository root. The checked-in `vercel.json` sets the static output to `.` so Vercel serves `index.html`, the scripts, and the existing `public/data` paths. Include `api/news/laguna-lake.mjs` in the deployed commit.
+1. Import the repository into Vercel using the **Other** framework preset and leave **Root Directory** at the repository root. The checked-in `vercel.json` serves the root `index.html` at `/`, redirects `/index.html` and `/pages/index.html` to `/`, and redirects `/presentation.html` to `/pages/presentation.html`. Include `api/news/laguna-lake.mjs` in the deployed commit.
 2. In **Settings → Deployment Protection**, enable **Vercel Authentication** for Preview deployments. Use a protected Preview URL for the presentation. On Hobby, the production domain is public.
 3. Create a new Preview deployment. Google News RSS requires no key. For the optional Media Cloud fallback, add `MEDIACLOUD_API_KEY` as a secret for **Preview** before deploying.
 4. Open `/api/news/laguna-lake` on the Preview URL. Confirm it returns JSON with `articles` and `fetchedAt`. Open the landing page, navigate the slider, and verify that the headlines open their publishers.
 
 If the endpoint returns 404, check that the Preview deployment was built from the latest commit and that the project root contains both `index.html` and `api/`.
 
-Run `vercel dev` to test the feed locally. A plain static server can preview the map and layout and cannot run the news function.
+Run `vercel dev` to test the redirects and news feed locally. A plain static server can preview the pages directly.
 
 The endpoint fetches the Philippine edition of Google News RSS using the same Laguna Lake phrases as the search link. If RSS fails or returns no matches, it tries the [Media Cloud Search API](https://www.mediacloud.org/documentation/search-api-guide) when configured. Media Cloud searches Philippine collections from January 2020 onward. Set `MEDIACLOUD_COLLECTION_IDS` only if you want to choose specific numeric IDs from the [Media Cloud Directory](https://www.mediacloud.org/media-cloud-directory). The endpoint caches successful responses for 30 minutes and can return a saved response during an outage.
 
@@ -95,7 +95,7 @@ The [consolidated research package](public/data/Laguna_Lake_Consolidated_Researc
 
 The app loads the consolidated lake measurements and the [river station package](public/data/River_Stations_Data/README.md). The standalone [Q4 2024 audit JSON](public/data/water_quality_audited_2024_Q4.json) contains the same 225 populated lake values. Chemical oxygen demand (COD), turbidity, and temperature appear in the lake parameter list and have no bundled numeric measurements.
 
-The river package lists 37 Q4 stations and contains reported results for 36 stations from October through December 2024. Explore shows river locations as purple R markers, the station menus group Lake stations and River stations, and Historical Trends includes river readings. Historical upstream locations 4U and 5U appear on the map and have no Q4 readings. Research summarizes parameter coverage and the available Class C comparisons and provides the source files. The river readings are a single-pass transcription, and mapped locations use unverified historical coordinates. Saran, Binangonan, and Tanay 22B can be reviewed in Research and Historical Trends without placing pins at uncertain locations.
+The river package lists 37 Q4 stations and contains reported results for 36 stations from October through December 2024. Explore shows lake and river stations with tower icons, the station menus group Lake stations and River stations, and Historical Trends includes river readings. Historical upstream locations 4U and 5U appear on the map and have no Q4 readings. Research summarizes parameter coverage and the available Class C comparisons and provides the source files. The river readings are a single-pass transcription, and mapped locations use unverified historical coordinates. Saran, Binangonan, and Tanay 22B can be reviewed in Research and Historical Trends without placing pins at uncertain locations.
 
 The package is a partial historical extraction. The source inventory includes reports with no extracted readings. Q4 2024 readings are flagged for recheck, and the 2023 Q4, 2025 Q1, and 2026 monthly transcriptions require a second review. Reported qualifiers remain intact, and missing or censored measurements are never treated as zero. Annual BOD averages are displayed separately from station-month readings.
 
@@ -105,12 +105,10 @@ Nine stations use historical coordinates from Appendix A of the [published spati
 
 | Path | Purpose |
 | --- | --- |
-| [index.html](index.html) | Landing page, Exploration Console, and dialogs |
-| [app.js](app.js) | Map setup, camera controls, terrain, and app navigation |
-| [water-quality.js](water-quality.js) | Station markers, Class C comparisons, heatmap, popup, and historical chart |
-| [research.js](research.js) | Dataset loading, searchable tables, archive, and anomaly explanations |
-| [tutorial.js](tutorial.js) | Guided tour and control help |
-| [styles.css](styles.css) | Responsive layout and visual styling |
+| [index.html](index.html) | Explorer home page |
+| [pages/](pages/) | Presentation HTML |
+| [assets/js/](assets/js/) | Map controls, station tools, research archive, news, and tutorial |
+| [assets/css/](assets/css/) | Responsive layout and visual styling |
 | [public/data/](public/data/) | Research tables, measurements, and map boundary data |
 
 ## Map credits

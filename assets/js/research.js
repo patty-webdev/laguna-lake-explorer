@@ -1,5 +1,5 @@
-const researchDirectory='./public/data/Laguna_Lake_Consolidated_Research_2026/';
-const riverDirectory='./public/data/River_Stations_Data/';
+const researchDirectory='/public/data/Laguna_Lake_Consolidated_Research_2026/';
+const riverDirectory='/public/data/River_Stations_Data/';
 const riverParameters={
  BOD_mg_L:'BOD',DO_mg_L:'DO',pH:'pH',nitrate_mg_L:'nitrate',
  inorganic_phosphate_mg_L:'phosphate',ammonia_mg_L:'ammonia',fecal_coliform_MPN_100mL:'fecalColiform'
@@ -304,7 +304,7 @@ function researchDataBrowser({measurements,lakeParameters,registry,sources,cover
  for(const file of [...datasets.map(([,file])=>file),'measurements_all.json','README.md',...riverFiles]){
   const row=researchElement('li');
   const name=file.split('/').at(-1);
-  const link=researchLink(file.startsWith('./')?file:researchDirectory+file,
+  const link=researchLink(file.startsWith(riverDirectory)?file:researchDirectory+file,
    file.startsWith(riverDirectory)?'River / '+name:name);
   link.download=name;
   row.append(link);

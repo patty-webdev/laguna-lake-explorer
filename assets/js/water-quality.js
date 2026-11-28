@@ -62,9 +62,9 @@ function stationMarkerIcon(map,stationId,color){
 }
 
 function exploreStationIcon(map,stationId){
- if(stationNetwork(stationId)==='river')return stationMarkerIcon(map,stationId,'#7c3aed');
  const id=`explore-cell-tower-${stationId}`;
  if(map.hasImage(id))return id;
+ const river=stationNetwork(stationId)==='river';
  const width=44,height=46,pixelRatio=2;
  const icon=document.createElement('canvas');
  icon.width=width*pixelRatio;
@@ -75,13 +75,13 @@ function exploreStationIcon(map,stationId){
  context.lineWidth=2;
  context.lineCap='round';
  context.lineJoin='round';
- context.strokeStyle='#e0faff';
+ context.strokeStyle=river?'#f3e8ff':'#e0faff';
  context.beginPath();
  context.moveTo(center-7,22);
  context.lineTo(center,8);
  context.lineTo(center+7,22);
  context.closePath();
- context.fillStyle='#0e7490';
+ context.fillStyle=river?'#7c3aed':'#0e7490';
  context.fill();
  context.moveTo(center-4,17);
  context.lineTo(center+4,17);
@@ -94,13 +94,14 @@ function exploreStationIcon(map,stationId){
  context.stroke();
  context.beginPath();
  context.roundRect(3,25,width-6,18,6);
- context.fillStyle='#0b2530';
+ context.fillStyle=river?'#4c1d95':'#0b2530';
  context.fill();
  context.fillStyle='#fff';
  context.font='bold 12px system-ui, sans-serif';
  context.textAlign='center';
  context.textBaseline='middle';
- context.fillText(stationId,width/2,34,width-10);
+ const label=river?'R'+stationId.slice(6):stationId;
+ context.fillText(label,width/2,34,width-10);
  map.addImage(id,context.getImageData(0,0,icon.width,icon.height),{pixelRatio});
  return id;
 }
@@ -218,12 +219,12 @@ function initializeQualityMap(map,overview,coverageBounds){
  const parameter=$('qualityParameter'),month=$('qualityMonth'),layer=$('qualityLayer');
  const stationSelect=$('qualityStation');
  const status=$('qualityStatus'),legend=$('qualityLegend');
- const state={active:false,openStation,setActive};
+ const state={active:false,openStation,setActive,resetView};
  const exploreButton=$('consoleExplore'),qualityButton=$('consoleWaterQuality'),historyButton=$('consoleHistory');
  const historyPanel=$('historyPanel'),explorationTools=$('explorationTools');
  const historyResults=$('historyResults'),historyCanvas=$('qualityHistoryChart');
  const historyTooltip=$('historyPointTooltip');
- const historyMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+ const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
  let historyPlot=null;
  let historyPoints=[];
  let historyAnimation=0,historyReveal=1;
@@ -273,11 +274,11 @@ function initializeQualityMap(map,overview,coverageBounds){
  }).observe(historyCanvas);
  function animateHistory(){
   const start=performance.now();
-  historyReveal=historyMotion.matches?1:0;
+  historyReveal=reducedMotion.matches?1:0;
   redrawHistory();
   if(historyReveal===1)return;
   function frame(now){
-   const progress=historyMotion.matches?1:Math.min(1,Math.max(0,(now-start)/540));
+   const progress=reducedMotion.matches?1:Math.min(1,Math.max(0,(now-start)/540));
    historyReveal=1-(1-progress)**2;
    redrawHistory();
    historyAnimation=progress<1?requestAnimationFrame(frame):0;
@@ -328,6 +329,7 @@ function initializeQualityMap(map,overview,coverageBounds){
   if(map.getLayer('history-stations')){
    map.setLayoutProperty('history-stations','visibility',historyOpen?'visible':'none');
    map.setLayoutProperty('quality-stations','visibility',state.active&&!historyOpen?'visible':'none');
+   map.setLayoutProperty('quality-river-locations','visibility',state.active&&!historyOpen?'visible':'none');
    if(historyOpen){
     popup.remove();
     map.setLayoutProperty('quality-heat','visibility','none');
@@ -600,12 +602,18 @@ function initializeQualityMap(map,overview,coverageBounds){
   const heat=layer.value==='heat';
   const numericCount=features.filter(feature=>feature.properties.numeric).length;
   const showHeat=heat&&numericCount>=3;
-  map.getSource('quality-readings').setData({type:'FeatureCollection',features});
+  const mappedReadings=new Set(features.map(feature=>feature.properties.stationId));
+  const riverDots=Object.entries(locations).flatMap(([stationId,location])=>
+   stationNetwork(stationId)==='river'&&!mappedReadings.has(stationId)?[{
+    type:'Feature',geometry:{type:'Point',coordinates:location.slice(1)},
+    properties:{stationId,icon:stationMarkerIcon(map,stationId,'#7c3aed'),numeric:false,locationOnly:true}
+   }]:[]);
+  map.getSource('quality-readings').setData({type:'FeatureCollection',features:[...features,...riverDots]});
   map.setLayoutProperty('quality-heat','visibility',showHeat&&!historyOpen?'visible':'none');
   status.textContent=selected.length
    ?`${features.length} of ${selected.length} readings mapped with historical station coordinates.`
    :'No station readings for this parameter and month.';
-  if(activeNetwork==='river')status.textContent+=' River coordinates are unverified.';
+  if(riverStations.size)status.textContent+=' River coordinates are unverified.';
   if(heat&&selected.length&&!showHeat)status.textContent+=' At least three mapped numeric readings are needed for the heatmap.';
   legend.replaceChildren();
   const guideline=classCGuidelines[parameter.value];
@@ -618,10 +626,12 @@ function initializeQualityMap(map,overview,coverageBounds){
     ?'Comparison unavailable until the nutrient reporting basis is verified.'
     :'No Class C comparison is configured for this parameter.'));
   }
-  if(features.length){
+  if(features.length||riverDots.length){
    const key=researchElement('ul');
    key.className='quality-guideline-key';
-   for(const {label,color} of Object.values(guidelineStatuses)){
+   const entries=features.length?Object.values(guidelineStatuses):[];
+   if(riverDots.length)entries.push({label:'River location · select for details',color:'#7c3aed'});
+   for(const {label,color} of entries){
     const entry=researchElement('li',label);
     const swatch=researchElement('span');
     swatch.setAttribute('aria-hidden','true');
@@ -666,7 +676,15 @@ function initializeQualityMap(map,overview,coverageBounds){
    }
   });
   map.addLayer({
+   id:'quality-river-locations',type:'symbol',source:'quality-readings',
+   filter:['has','locationOnly'],
+   layout:{
+    visibility:'none','icon-image':['get','icon'],'icon-allow-overlap':true,'icon-ignore-placement':true
+   }
+  });
+  map.addLayer({
    id:'quality-stations',type:'symbol',source:'quality-readings',
+   filter:['!', ['has','locationOnly']],
    layout:{
     visibility:'none','icon-image':['get','icon'],'icon-allow-overlap':true,'icon-ignore-placement':true
    }
@@ -748,16 +766,21 @@ function initializeQualityMap(map,overview,coverageBounds){
   element.addEventListener('pointerenter',()=>clearTimeout(popupCloseTimer));
   element.addEventListener('pointerleave',schedulePopupClose);
  }
- map.on('mousemove','quality-stations',event=>{
-  if(!canHover.matches||popupPinned||map.isMoving()||event.originalEvent.buttons)return;
-  const feature=event.features[0];
-  showStation(feature.properties.stationId,feature.geometry.coordinates,false);
- });
- map.on('mouseleave','quality-stations',schedulePopupClose);
+ for(const layerId of ['quality-stations','quality-river-locations']){
+  map.on('mousemove',layerId,event=>{
+   if(!canHover.matches||popupPinned||map.isMoving()||event.originalEvent.buttons)return;
+   const feature=event.features[0];
+   showStation(feature.properties.stationId,feature.geometry.coordinates,false);
+  });
+  map.on('mouseleave',layerId,schedulePopupClose);
+ }
  map.on('click','quality-stations',event=>{
   const feature=event.features[0];
   stationSelect.value=feature.properties.stationId;
   showStation(stationSelect.value,feature.geometry.coordinates);
+ });
+ map.on('click','quality-river-locations',event=>{
+  openStation(event.features[0].properties.stationId);
  });
  map.on('click','explore-stations',event=>{
   const feature=event.features[0];
@@ -787,7 +810,7 @@ function initializeQualityMap(map,overview,coverageBounds){
   historyStation.value=id;
   renderHistory();
  });
- for(const layerId of ['explore-stations','quality-stations','history-stations']){
+ for(const layerId of ['explore-stations','quality-stations','quality-river-locations','history-stations']){
   map.on('mouseenter',layerId,()=>{map.getCanvas().style.cursor='pointer';});
   map.on('mouseleave',layerId,()=>{map.getCanvas().style.cursor='';});
  }
@@ -834,6 +857,26 @@ function initializeQualityMap(map,overview,coverageBounds){
    offset:bottomSheet?[0,-sidebar.height/2]:[sidebar.width/2,0]
   });
  }
+ function resetView({animate=false}={}){
+  const bounds=new maplibregl.LngLatBounds();
+  for(const location of Object.values(locations))bounds.extend(location.slice(1));
+  const sidebar=panel.parentElement.getBoundingClientRect();
+  const viewport=map.getContainer().getBoundingClientRect();
+  const bottomSheet=sidebar.width>viewport.width/2;
+  const padding={
+   top:80,right:20,
+   bottom:bottomSheet?viewport.bottom-sidebar.top+16:36,
+   left:!bottomSheet&&sidebar.height?sidebar.right-viewport.left+20:20
+  };
+  const camera=map.cameraForBounds(bounds,{padding,maxZoom:overview.zoom,bearing:0});
+  const target={...overview,...camera,pitch:0,bearing:0};
+  if(animate&&!reducedMotion.matches){
+   map.easeTo({...target,duration:800});
+  }else{
+   map.jumpTo(target);
+  }
+ }
+
  function setActive(active){
   if(active===state.active||qualityButton.disabled)return;
   state.active=active;
@@ -849,7 +892,7 @@ function initializeQualityMap(map,overview,coverageBounds){
    map.setMaxPitch(0);
    map.dragRotate.disable();
    map.touchZoomRotate.disableRotation();
-   map.jumpTo({...overview,pitch:0,bearing:0});
+   resetView();
    if(loadFailed)status.textContent='Historical readings could not load.';
    render();
   }else{
@@ -871,6 +914,7 @@ function initializeQualityMap(map,overview,coverageBounds){
    riverStations=river.stations;
    Object.assign(locations,river.locations,river.historicalLocations);
    map.getSource('history-locations')?.setData(stationFeatures());
+   if(state.active&&!historyOpen&&!stationSelect.value)resetView();
   }
   for(const {parameter:key,unit} of parameters){
    historyParameter.add(new Option(`${researchLabels[key]} (${unit})`,key));

@@ -6,7 +6,7 @@
     <title>Laguna Lake Explorer | Free Roam</title>
     <link rel="preconnect" href="https://server.arcgisonline.com" crossorigin />
     <link rel="preconnect" href="https://s3.amazonaws.com" crossorigin />
-    <link rel="icon" type="image/svg+xml" href="./public/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/public/favicon.svg" />
     <link
       href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
       rel="stylesheet"
@@ -15,8 +15,8 @@
       href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css"
       rel="stylesheet"
     />
-    <link href="./styles.css?v=history-point-details" rel="stylesheet" />
-    <script src="./landing-news.js?v=hide-news-label" defer></script>
+    <link href="/assets/css/styles.css?v=history-point-details" rel="stylesheet" />
+    <script src="/assets/js/landing-news.js?v=hide-news-label" defer></script>
   </head>
   <body class="landing-active">
     <div id="map" aria-label="Interactive Laguna de Bay map"></div>
@@ -36,7 +36,7 @@
           <button id="enterExplorer" class="landing-explore" type="button">
             Explore
           </button>
-          <a class="ghost" href="./presentation.html">View Presentation</a>
+          <a class="ghost" href="/pages/presentation.html">View Presentation</a>
           <button type="button" class="ghost" id="landingNewsToggle" aria-expanded="false" aria-controls="landingNews" hidden>News</button>
         </div>
       </div>
@@ -77,7 +77,7 @@
           <span class="live-dot"></span><span>HISTORICAL WATER QUALITY</span>
         </div>
         <div class="header-actions">
-          <a class="ghost home-link" href="./index.html">Home</a
+          <a class="ghost home-link" href="/">Home</a
           ><button id="reset" class="ghost" aria-label="Reset view">↺ <span>Reset view</span></button
           ><button id="research" class="ghost">Research</button
           ><button id="help" class="ghost" aria-label="Controls">? <span>Controls</span></button>
@@ -336,9 +336,9 @@
       </div>
     </dialog>
     <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
-    <script src="./research.js?v=grouped-stations"></script>
-    <script src="./water-quality.js?v=grouped-stations"></script>
-    <script src="./app.js?v=grouped-stations"></script>
-    <script src="./tutorial.js?v=station-selection"></script>
+    <script src="/assets/js/research.js?v=grouped-stations"></script>
+    <script src="/assets/js/water-quality.js?v=smooth-reset"></script>
+    <script src="/assets/js/app.js?v=smooth-reset"></script>
+    <script src="/assets/js/tutorial.js?v=station-selection"></script>
   </body>
 </html>

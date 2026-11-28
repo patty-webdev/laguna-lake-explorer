@@ -101,7 +101,7 @@ function initializeMap() {
         attribution: 'Imagery © <a href="https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9">Esri</a>, Vantor, Earthstar Geographics, and the GIS User Community'
       },
       'philippines-boundary': {
-        type: 'geojson', data: './public/data/philippines-mask.geojson', tolerance: .25,
+        type: 'geojson', data: '/public/data/philippines-mask.geojson', tolerance: .25,
         attribution: 'PAR: <a href="https://www.pagasa.dost.gov.ph/learning-tools/philippine-area-of-responsibility">PAGASA</a> · Land: <a href="https://www.geoboundaries.org/api/current/gbOpen/PHL/ADM0/">geoBoundaries / OCHA / NAMRIA</a> (<a href="https://creativecommons.org/licenses/by/3.0/igo/">CC BY 3.0 IGO</a>), <a href="https://www.naturalearthdata.com/">Natural Earth</a>'
       }
     },
@@ -206,7 +206,13 @@ function initializeMap() {
       setActiveView(false);
     });
   }
-  $('reset').addEventListener('click', () => document.querySelector('[data-view="all"]').click());
+  $('reset').addEventListener('click', () => {
+    if (quality.active) {
+      quality.resetView({animate:true});
+      return;
+    }
+    document.querySelector('[data-view="all"]').click();
+  });
   $('view2d').addEventListener('click', () => {
     map.easeTo({ pitch: 0, bearing: 0, duration: 800 });
     setActiveView(true);
@@ -371,7 +377,7 @@ async function initializeData() {
     if (mappedCount < stations.size) {
       stationCoverage.append(' Readings for the other stations are in the Research archive.');
     }
-    if (river) stationCoverage.append(' Purple R markers show river stations with unverified historical coordinates.');
+    if (river) stationCoverage.append(' Violet towers labeled R show river stations with unverified historical coordinates.');
     stationCoverage.hidden = false;
     function updateReadings() {
       const readings = monthly.filter(record => record.station_id === station.value && record.period === month.value);
