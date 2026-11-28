@@ -15,7 +15,7 @@
       href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css"
       rel="stylesheet"
     />
-    <link href="/assets/css/styles.css?v=explore-card-cleanup" rel="stylesheet" />
+    <link href="/assets/css/styles.css?v=taller-station-details" rel="stylesheet" />
     <script src="/assets/js/landing-news.js?v=hide-news-label" defer></script>
   </head>
   <body class="landing-active">
@@ -195,6 +195,10 @@
           <select id="historyCompare" disabled><option value="">None</option></select>
         </section>
       </aside>
+      <aside id="qualityStationSheet" class="quality-station-sheet" aria-label="Station details" hidden>
+        <button id="qualityStationClose" class="ghost" type="button" aria-label="Close station details">×</button>
+        <div id="qualityStationSheetContent"></div>
+      </aside>
       <section id="historyResults" class="history-results" aria-labelledby="historyResultsTitle" hidden>
           <h2 id="historyResultsTitle">Historical Trends</h2>
           <ul id="historyChartKey" class="quality-guideline-key" hidden></ul>
@@ -325,7 +329,7 @@
     </dialog>
     <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
     <script src="/assets/js/research.js?v=grouped-stations"></script>
-    <script src="/assets/js/water-quality.js?v=numbered-history-markers"></script>
+    <script src="/assets/js/water-quality.js?v=mobile-river-focus"></script>
     <script src="/assets/js/app.js?v=explore-card-cleanup"></script>
     <script src="/assets/js/tutorial.js?v=explore-card-cleanup"></script>
   </body>

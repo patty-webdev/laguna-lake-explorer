@@ -332,7 +332,7 @@ function initializeQualityMap(map,overview,coverageBounds){
    map.setLayoutProperty('quality-stations','visibility',state.active&&!historyOpen?'visible':'none');
    map.setLayoutProperty('quality-river-locations','visibility',state.active&&!historyOpen?'visible':'none');
    if(historyOpen){
-    popup.remove();
+    closeStationDetails();
     map.setLayoutProperty('quality-heat','visibility','none');
    }
   }
@@ -392,7 +392,28 @@ function initializeQualityMap(map,overview,coverageBounds){
   focusAfterOpen:false,offset:18
  });
  const canHover=window.matchMedia('(any-hover: hover)');
+ const mobile=window.matchMedia(mobileLayout);
+ const sheet=$('qualityStationSheet'),sheetContent=$('qualityStationSheetContent');
+ const sheetClose=$('qualityStationClose');
  let popupStation='',popupPinned=false,popupCloseTimer;
+ function closeStationDetails(){
+  popup.remove();
+  sheet.hidden=true;
+  sheetContent.replaceChildren();
+ }
+ function dismissStationSheet(){
+  closeStationDetails();
+  clearStationFocus();
+  $('panelToggle').focus({preventScroll:true});
+ }
+ sheetClose.addEventListener('click',dismissStationSheet);
+ $('panelToggle').addEventListener('click',()=>{
+  if(!sheet.hidden)closeStationDetails();
+ });
+ mobile.addEventListener('change',closeStationDetails);
+ document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&!sheet.hidden) dismissStationSheet();
+ });
  function schedulePopupClose(){
   clearTimeout(popupCloseTimer);
   if(!popupPinned)popupCloseTimer=setTimeout(()=>popup.remove(),240);
@@ -563,7 +584,7 @@ function initializeQualityMap(map,overview,coverageBounds){
 
  function render(){
   if(!state.active||!records||!map.getSource('quality-readings'))return;
-  popup.remove();
+  closeStationDetails();
   clearStationFocus();
   const networkRecords=records.filter(record=>stationNetwork(record.station_id)===activeNetwork);
   const all=networkRecords.filter(record=>record.parameter===parameter.value);
@@ -765,6 +786,14 @@ function initializeQualityMap(map,overview,coverageBounds){
   }
   content.append(header);
   content.append(list);
+  if(mobile.matches){
+   setMobilePanel(false);
+   sheetContent.replaceChildren(content);
+   sheet.hidden=false;
+   if(stationNetwork(id)==='river')focusAboveStationSheet(center);
+   sheetClose.focus({preventScroll:true});
+   return;
+  }
   popup.setLngLat(center).setDOMContent(content).addTo(map);
   popupStation=id;
   popupPinned=pinned;
@@ -774,7 +803,7 @@ function initializeQualityMap(map,overview,coverageBounds){
  }
  for(const layerId of ['quality-stations','quality-river-locations']){
   map.on('mousemove',layerId,event=>{
-   if(!canHover.matches||popupPinned||map.isMoving()||event.originalEvent.buttons)return;
+   if(mobile.matches||!canHover.matches||popupPinned||map.isMoving()||event.originalEvent.buttons)return;
    const feature=event.features[0];
    showStation(feature.properties.stationId,feature.geometry.coordinates,false);
   });
@@ -851,8 +880,19 @@ function initializeQualityMap(map,overview,coverageBounds){
   const location=locations[stationSelect.value];
   if(!location)return;
   const center=location.slice(1);
-  flyToStation(center);
+  if(!mobile.matches||stationNetwork(stationSelect.value)!=='river')flyToStation(center);
   showStation(stationSelect.value,center);
+ }
+ function focusAboveStationSheet(center){
+  const viewport=map.getContainer().getBoundingClientRect();
+  const details=sheet.getBoundingClientRect();
+  const x=details.left-viewport.left+details.width/2;
+  const y=Math.max(80,details.top-viewport.top-34);
+  map.easeTo({
+   center,zoom:Math.max(12,map.getZoom()),
+   offset:[x-viewport.width/2,y-viewport.height/2],
+   duration:reducedMotion.matches?0:650
+  });
  }
  function flyToStation(center){
   const sidebar=panel.parentElement.getBoundingClientRect();
@@ -922,7 +962,7 @@ function initializeQualityMap(map,overview,coverageBounds){
    if(showHistory)renderHistory();
    else render();
   }else{
-   popup.remove();
+   closeStationDetails();
    map.setLayoutProperty('quality-heat','visibility','none');
    map.setMaxPitch(78);
    map.dragRotate.enable();
