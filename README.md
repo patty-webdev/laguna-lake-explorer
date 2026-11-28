@@ -14,7 +14,7 @@ Open [http://localhost:8000/](http://localhost:8000/). On Windows, use **py** in
 
 ## Private presentation on Vercel
 
-1. Import the repository into Vercel using the **Other** framework preset and leave **Root Directory** at the repository root. The checked-in `vercel.json` serves the root `index.html` at `/`, redirects `/index.html` and `/pages/index.html` to `/`, and redirects `/presentation.html` to `/pages/presentation.html`. Include `api/news/laguna-lake.mjs` in the deployed commit.
+1. Import the repository into Vercel using the **Other** framework preset and leave **Root Directory** at the repository root. The build command in `vercel.json` copies `index.html`, `assets/`, `pages/`, and `public/` into `dist/`. Vercel serves the homepage at `/`, redirects `/index.html` and `/pages/index.html` to `/`, and redirects `/presentation.html` to `/pages/presentation.html`. Include `api/news/laguna-lake.mjs` in the deployed commit.
 2. In **Settings → Deployment Protection**, enable **Vercel Authentication** for Preview deployments. Use a protected Preview URL for the presentation. On Hobby, the production domain is public.
 3. Create a new Preview deployment. Google News RSS requires no key. For the optional Media Cloud fallback, add `MEDIACLOUD_API_KEY` as a secret for **Preview** before deploying.
 4. Open `/api/news/laguna-lake` on the Preview URL. Confirm it returns JSON with `articles` and `fetchedAt`. Open the landing page, navigate the slider, and verify that the headlines open their publishers.

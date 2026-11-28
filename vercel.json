@@ -1,7 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "outputDirectory": ".",
+  "buildCommand": "mkdir -p dist && cp index.html dist/ && cp -R assets pages public dist/",
+  "outputDirectory": "dist",
   "redirects": [
     { "source": "/index.html", "destination": "/", "permanent": true },
     { "source": "/pages/index.html", "destination": "/", "permanent": true },
