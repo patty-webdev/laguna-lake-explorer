@@ -11,6 +11,7 @@ const historicalStationLocations={
  XVIII:['Pagsanjan (East Bay)',121.425,14.369]
 };
 const qualityColors=['#2563eb','#34d399','#fbbf24','#ef4444'];
+const historyColors=['#67e8f9','#fbbf24'];
 
 const classCGuidelines={
  BOD:{unit:'mg/L',min:0,max:7,label:'≤ 7 mg/L'},
@@ -36,8 +37,8 @@ function numericValue(record){
  return record.numeric_value==null||String(record.numeric_value).trim()===''?NaN:Number(record.numeric_value);
 }
 
-function stationMarkerIcon(map,stationId,color){
- const id=`station-marker-${stationId}-${color.slice(1)}`;
+function stationMarkerIcon(map,stationId,color,labelColor='#fff'){
+ const id=`station-marker-${stationId}-${color.slice(1)}-${labelColor.slice(1)}`;
  if(map.hasImage(id))return id;
  const size=36,pixelRatio=2;
  const icon=document.createElement('canvas');
@@ -52,7 +53,7 @@ function stationMarkerIcon(map,stationId,color){
  context.strokeStyle='#fff';
  context.lineWidth=2;
  context.stroke();
- context.fillStyle='#fff';
+ context.fillStyle=labelColor;
  context.font='bold 12px system-ui, sans-serif';
  context.textAlign='center';
  context.textBaseline='middle';
@@ -219,7 +220,7 @@ function initializeQualityMap(map,overview,coverageBounds){
  const parameter=$('qualityParameter'),month=$('qualityMonth'),layer=$('qualityLayer');
  const stationSelect=$('qualityStation');
  const status=$('qualityStatus'),legend=$('qualityLegend');
- const state={active:false,openStation,setActive,resetView};
+ const state={active:false,setActive,resetView};
  const exploreButton=$('consoleExplore'),qualityButton=$('consoleWaterQuality'),historyButton=$('consoleHistory');
  const historyPanel=$('historyPanel'),explorationTools=$('explorationTools');
  const historyResults=$('historyResults'),historyCanvas=$('qualityHistoryChart');
@@ -342,27 +343,20 @@ function initializeQualityMap(map,overview,coverageBounds){
   }
  }
 
- function openHistory(stationId){
-  setActive(true);
-  if(stationId)historyStation.value=stationId;
-  showConsoleSection(true);
-  setMobilePanel(false);
-  if(window.matchMedia(mobileLayout).matches)$('panelToggle').focus({preventScroll:true});
-  renderHistory();
- }
-
  exploreButton.addEventListener('click',()=>{
-  setActive(false);
-  showConsoleSection();
+  setActive(false,{animate:true});
   setMobilePanel(true);
  });
  qualityButton.addEventListener('click',()=>{
-  setActive(true);
-  showConsoleSection();
-  render();
   setMobilePanel(true);
+  setActive(true,{animate:true});
  });
- historyButton.addEventListener('click',()=>openHistory(historyStation.value||stationSelect.value));
+ historyButton.addEventListener('click',()=>{
+  if(!historyStation.value)historyStation.value=stationSelect.value;
+  setMobilePanel(false);
+  setActive(true,{showHistory:true,animate:true});
+  if(window.matchMedia(mobileLayout).matches)$('panelToggle').focus({preventScroll:true});
+ });
  historyParameter.addEventListener('change',renderHistory);
  historyCompare.addEventListener('change',renderHistory);
  share.addEventListener('click',async()=>{
@@ -432,9 +426,17 @@ function initializeQualityMap(map,overview,coverageBounds){
   historyCompare.disabled=!historyStation.value;
   if(historyCompare.disabled)historyCompare.value='';
   updateStationAvailability(historyCompare,available);
-  map.setPaintProperty('history-stations','circle-color',[
-   'match',['get','stationId'],historyStation.value||'-','#67e8f9',historyCompare.value||'--','#fbbf24',
-   ['case',['==',['get','network'],'river'],'#7c3aed','#0e7490']
+  const selected=historyStation.value,comparison=historyCompare.value;
+  const historyIcon=['case'];
+  for(const [index,id] of [selected,comparison].entries()){
+   if(Object.hasOwn(locations,id)){
+    historyIcon.push(['==',['get','stationId'],id],stationMarkerIcon(map,id,historyColors[index],'#102b37'));
+   }
+  }
+  const defaultIcon=['get','historyIcon'];
+  map.setLayoutProperty('history-stations','icon-image',historyIcon.length>1?[...historyIcon,defaultIcon]:defaultIcon);
+  map.setLayoutProperty('history-stations','symbol-sort-key',[
+   'match',['get','stationId'],selected||'-',2,comparison||'--',1,0
   ]);
   const canvas=historyCanvas,message=$('qualityHistoryStatus'),key=$('historyChartKey');
   const details=$('qualityHistoryDetails'),list=$('qualityHistoryList');
@@ -445,7 +447,7 @@ function initializeQualityMap(map,overview,coverageBounds){
    const points=readings.filter(record=>record.qualifier==='exact_as_printed')
     .map(record=>({period:record.period,value:numericValue(record),label:record.reported_value+' '+record.unit}))
     .filter(point=>Number.isFinite(point.value)&&point.value>=0);
-   return {name:readings[0].station_name,readings,points,color:['#67e8f9','#fbbf24'][index],comparison:index===1};
+   return {name:readings[0].station_name,readings,points,color:historyColors[index],comparison:index===1};
   });
   const readings=series.flatMap(item=>item.readings);
   const total=series.reduce((count,item)=>count+item.points.length,0);
@@ -653,7 +655,10 @@ function initializeQualityMap(map,overview,coverageBounds){
   return {type:'FeatureCollection',features:Object.entries(locations).map(([stationId,location])=>({
    type:'Feature',
    geometry:{type:'Point',coordinates:location.slice(1)},
-   properties:{stationId,network:stationNetwork(stationId),icon:exploreStationIcon(map,stationId)}
+   properties:{
+    stationId,icon:exploreStationIcon(map,stationId),
+    historyIcon:stationMarkerIcon(map,stationId,stationNetwork(stationId)==='river'?'#7c3aed':'#0e7490')
+   }
   }))};
  }
 
@@ -700,12 +705,13 @@ function initializeQualityMap(map,overview,coverageBounds){
   });
   updateExploreStations();
   map.addLayer({
-   id:'history-stations',type:'circle',source:'history-locations',layout:{visibility:'none'},
-   paint:{'circle-radius':8,'circle-stroke-width':2,'circle-stroke-color':'#fff','circle-color':'#0e7490'}
+   id:'history-stations',type:'symbol',source:'history-locations',
+   layout:{
+    visibility:'none','icon-image':['get','historyIcon'],'icon-allow-overlap':true,'icon-ignore-placement':true
+   }
   });
   qualityButton.disabled=false;
   historyButton.disabled=false;
-  $('exploreFocusStation').disabled=false;
  });
  function showStation(id,center,pinned=true){
   clearTimeout(popupCloseTimer);
@@ -868,7 +874,7 @@ function initializeQualityMap(map,overview,coverageBounds){
    bottom:bottomSheet?viewport.bottom-sidebar.top+16:36,
    left:!bottomSheet&&sidebar.height?sidebar.right-viewport.left+20:20
   };
-  const camera=map.cameraForBounds(bounds,{padding,maxZoom:overview.zoom,bearing:0});
+  const camera=map.cameraForBounds(bounds,{padding,maxZoom:overview.zoom,bearing:0,pitch:0});
   const target={...overview,...camera,pitch:0,bearing:0};
   if(animate&&!reducedMotion.matches){
    map.easeTo({...target,duration:800});
@@ -877,24 +883,44 @@ function initializeQualityMap(map,overview,coverageBounds){
   }
  }
 
- function setActive(active){
-  if(active===state.active||qualityButton.disabled)return;
+ let consoleAnimations=[];
+ function setActive(active,{showHistory=false,animate=false}={}){
+  const basemapChanged=active!==state.active;
+  if(qualityButton.disabled||(!basemapChanged&&showHistory===historyOpen))return;
+  const smooth=animate&&!reducedMotion.matches;
   state.active=active;
-  showConsoleSection();
+  showConsoleSection(showHistory);
   document.body.classList.toggle('quality-active',active);
-  setMobilePanel(active);
-  for(const id of ['quality-basemap','quality-stations'])map.setLayoutProperty(id,'visibility',active?'visible':'none');
-  for(const id of ['satellite','3d-buildings'])map.setLayoutProperty(id,'visibility',active?'none':'visible');
+  setMobilePanel(!showHistory&&(active||animate));
+  for(const animation of consoleAnimations)animation.cancel();
+  consoleAnimations=smooth?(showHistory?[historyPanel,historyResults]:[active?panel:explorationTools])
+   .map(section=>section.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],
+    {duration:280,easing:'ease-out'})):[];
+  if(!basemapChanged){
+   if(showHistory)renderHistory();
+   else render();
+   return;
+  }
+  map.setLayoutProperty('quality-basemap','visibility',active?'visible':'none');
+  for(const id of ['satellite','3d-buildings']){
+   if(map.getLayer(id))map.setLayoutProperty(id,'visibility',active?'none':'visible');
+  }
   if(active){
    previousView={center:map.getCenter(),zoom:map.getZoom(),pitch:map.getPitch(),bearing:map.getBearing()};
    previousTerrain=map.getTerrain();
    if(previousTerrain)map.setTerrain(null);
-   map.setMaxPitch(0);
    map.dragRotate.disable();
    map.touchZoomRotate.disableRotation();
-   resetView();
+   if(smooth){
+    map.stop();
+    map.once('moveend',()=>{if(state.active)map.setMaxPitch(0);});
+   }else{
+    map.setMaxPitch(0);
+   }
+   resetView({animate:smooth});
    if(loadFailed)status.textContent='Historical readings could not load.';
-   render();
+   if(showHistory)renderHistory();
+   else render();
   }else{
    popup.remove();
    map.setLayoutProperty('quality-heat','visibility','none');
@@ -902,7 +928,8 @@ function initializeQualityMap(map,overview,coverageBounds){
    map.dragRotate.enable();
    map.touchZoomRotate.enableRotation();
    if(previousTerrain)map.setTerrain(previousTerrain);
-   map.jumpTo(previousView);
+   if(smooth)map.easeTo({...previousView,duration:800});
+   else map.jumpTo(previousView);
   }
  }
 

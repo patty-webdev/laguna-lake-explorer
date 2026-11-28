@@ -148,10 +148,6 @@ function initializeMap() {
     $('compassHead').style.transform = `rotate(${-heading}deg)`;
   };
   const quality = initializeQualityMap(map, { center: [121.25, 14.33], zoom: 10.15 }, coverageBounds);
-  $('exploreFocusStation').addEventListener('click', () => {
-    const station = $('stationSelect').value;
-    if (station) quality.openStation(station, $('monthSelect').value);
-  });
   map.on('move', updateHUD);
   function loadBuildings() {
     if (map.getZoom() < 15) return;
@@ -363,58 +359,17 @@ $('research').addEventListener('click', () => $('researchDialog').showModal());
 $('closeResearch').addEventListener('click', () => $('researchDialog').close());
 
 async function initializeData() {
-  const root = $('readings');
   try {
     const dataset = await loadResearch();
-    const { stations, months, monthly, parameters, river } = dataset;
-    const locations = {...historicalStationLocations, ...river?.locations, ...river?.historicalLocations};
-    const station = $('stationSelect'), month = $('monthSelect');
+    const { stations, parameters } = dataset;
     $('stationCount').textContent = stations.size;
     $('parameterCount').textContent = parameters.length;
-    const mappedCount = Array.from(stations.keys()).filter(id => Object.hasOwn(locations, id)).length;
-    const stationCoverage = $('exploreStationCoverage');
-    stationCoverage.textContent = `${mappedCount} of ${stations.size} reported stations are mapped using historical coordinates.`;
-    if (mappedCount < stations.size) {
-      stationCoverage.append(' Readings for the other stations are in the Research archive.');
-    }
-    if (river) stationCoverage.append(' Violet towers labeled R show river stations with unverified historical coordinates.');
-    stationCoverage.hidden = false;
-    function updateReadings() {
-      const readings = monthly.filter(record => record.station_id === station.value && record.period === month.value);
-      root.replaceChildren();
-      if (!readings.length) {
-        root.textContent = station.value
-          ? 'No readings for this station in the selected month.'
-          : 'Choose a station to see its readings.';
-        return;
-      }
-      for (const record of readings) {
-        const item = researchElement('div');
-        item.className = 'reading';
-        item.append(researchElement('small', researchLabels[record.parameter]),
-          researchElement('b', record.reported_value + ' ' + record.unit),
-          researchElement('small', validationLabels[record.validation_status]), readingSource(record));
-        root.append(item);
-      }
-    }
-    for (const period of months) month.add(new Option(researchMonth(period), period));
-    const options = Array.from(stations, ([id, record]) => new Option(stationOptionLabel(id, record.station_name), id))
-      .filter(option => Object.hasOwn(locations, option.value));
-    station.replaceChildren(new Option('Choose a station...', ''), ...stationGroups(options));
-    station.addEventListener('change', () => {
-      const periods = new Set(monthly.filter(record => record.station_id === station.value).map(record => record.period));
-      if (!periods.has(month.value) && periods.size) month.value = months.find(period => periods.has(period));
-      updateReadings();
-    });
-    month.addEventListener('change', updateReadings);
-    updateReadings();
     renderResearchArchive(dataset);
   } catch (error) {
     console.error(error);
     const message = location.protocol === 'file:'
       ? 'Open this app through a local HTTP server to load the research data.'
       : 'The bundled research files could not load.';
-    root.textContent = message;
     $('researchContents').textContent = message;
   }
 }

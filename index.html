@@ -15,7 +15,7 @@
       href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css"
       rel="stylesheet"
     />
-    <link href="/assets/css/styles.css?v=history-point-details" rel="stylesheet" />
+    <link href="/assets/css/styles.css?v=explore-card-cleanup" rel="stylesheet" />
     <script src="/assets/js/landing-news.js?v=hide-news-label" defer></script>
   </head>
   <body class="landing-active">
@@ -140,20 +140,6 @@
             ><b>↗</b>
           </button>
         </div>
-        <div class="section-heading">MONITORING STATION DATA</div>
-        <p id="exploreStationCoverage" class="source-note" hidden></p>
-        <label class="sr-only" for="stationSelect">Choose station</label
-        ><select id="stationSelect"></select
-        ><button
-          id="exploreFocusStation"
-          class="terrain-toggle explore-focus"
-          type="button"
-          disabled
-        >
-          Focus selected station</button
-        ><label class="sr-only" for="monthSelect">Choose month</label
-        ><select id="monthSelect"></select>
-        <div id="readings" class="reading-list">Loading records…</div>
         </section>
         <section id="qualityPanel" class="quality-panel" hidden>
           <h2>Water quality</h2>
@@ -305,9 +291,11 @@
           <span class="tutorial-name">Lake Explorer walkthrough</span
           ><span id="tutorialProgress"></span>
         </div>
-        <h2 id="tutorialTitle" tabindex="-1"></h2>
-        <p id="tutorialText"></p>
-        <p id="tutorialDetail"></p>
+        <div id="tutorialStepContent">
+          <h2 id="tutorialTitle" tabindex="-1"></h2>
+          <p id="tutorialText"></p>
+          <p id="tutorialDetail"></p>
+        </div>
         <div class="tutorial-actions">
           <button id="tutorialSkip" class="ghost" type="button">
             Skip tutorial
@@ -337,8 +325,8 @@
     </dialog>
     <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
     <script src="/assets/js/research.js?v=grouped-stations"></script>
-    <script src="/assets/js/water-quality.js?v=smooth-reset"></script>
-    <script src="/assets/js/app.js?v=smooth-reset"></script>
-    <script src="/assets/js/tutorial.js?v=station-selection"></script>
+    <script src="/assets/js/water-quality.js?v=numbered-history-markers"></script>
+    <script src="/assets/js/app.js?v=explore-card-cleanup"></script>
+    <script src="/assets/js/tutorial.js?v=explore-card-cleanup"></script>
   </body>
 </html>
