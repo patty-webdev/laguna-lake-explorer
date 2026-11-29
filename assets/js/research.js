@@ -358,11 +358,53 @@ function renderRiverAnalysis(river){
  return section;
 }
 
+function renderFinalFindings({lakeMonthly,river}){
+ const section=researchElement('section');
+ section.append(researchElement('h3','Final Findings'));
+ const isQ4=record=>record.period>='2024-10'&&record.period<='2024-12';
+ const lake=lakeMonthly.filter(isQ4),tributaries=(river?.monthly??[]).filter(isQ4);
+ section.append(researchElement('p','October–December 2024 is the shared sampling window for the bundled lake and river data. The counts below compare individual readings with the configured Class C reference ranges.'));
+ const summarize=(records,key)=>{
+  const assessed=records.filter(record=>record.parameter===key&&guidelineStatus(record)!=='unknown');
+  const outside=assessed.filter(record=>guidelineStatus(record)==='outside');
+  return {assessed:assessed.length,outside};
+ };
+ const describe=({assessed,outside})=>assessed?`${outside.length} of ${assessed}`:'No assessable readings';
+ const findings=researchElement('ul');
+ for(const [key,label] of [
+  ['DO','Dissolved oxygen below the reference minimum'],
+  ['BOD','Biochemical oxygen demand above the reference maximum'],
+  ['pH','pH outside the reference range']
+ ]){
+  const lakeResult=summarize(lake,key),riverResult=summarize(tributaries,key);
+  findings.append(researchElement('li',
+   `${label}. Lake stations: ${describe(lakeResult)}. River stations: ${describe(riverResult)}.`));
+ }
+ if(tributaries.length){
+  const flaggedMonths=new Map();
+  for(const record of tributaries){
+   if(!['DO','BOD'].includes(record.parameter)||guidelineStatus(record)!=='outside')continue;
+   if(!flaggedMonths.has(record.station_id))flaggedMonths.set(record.station_id,new Set());
+   flaggedMonths.get(record.station_id).add(record.period);
+  }
+  const recurring=[...flaggedMonths.values()].filter(months=>months.size>=2).length;
+  const assessableStations=new Set(tributaries.filter(record=>
+   ['DO','BOD'].includes(record.parameter)&&guidelineStatus(record)!=='unknown').map(record=>record.station_id));
+  findings.append(researchElement('li',`${recurring} of ${assessableStations.size} river stations with an assessable oxygen reading had low dissolved oxygen or high biochemical oxygen demand in at least two months.`));
+ }
+ section.append(findings,researchElement('p','Counts use exact readings that can be compared with the configured references. Missing and below-limit results are excluded. The Q4 transcriptions are pending review, and this three-month comparison supports follow-up at flagged sites.'));
+ const sources=researchElement('p');
+ if(lake.length)sources.append(readingSource(lake[0]),' (lake) ');
+ if(tributaries.length)sources.append(readingSource(tributaries[0]),' (rivers)');
+ section.append(sources);
+ return section;
+}
+
 function renderResearchArchive(dataset){
  const {lakeMonthly,annual,registry,sources,coverage,stationCounts,river}=dataset;
  const root=$('researchContents');
  root.replaceChildren(researchElement('p',`${lakeMonthly.length} monthly lake station readings and ${annual.length} lake-wide annual averages. The archive inventory includes reports with no extracted readings.`));
- root.append(renderRiverAnalysis(river),...researchDataBrowser(dataset),researchElement('h3','Lake-wide annual averages'));
+ root.append(renderFinalFindings(dataset),renderRiverAnalysis(river),...researchDataBrowser(dataset),researchElement('h3','Lake-wide annual averages'));
  for(const record of [...annual].sort((a,b)=>a.period.localeCompare(b.period))){
   const row=researchElement('p',`${record.period} · ${record.parameter} · ${record.reported_value} ${record.unit} · ${validationLabels[record.validation_status]} `);
   row.append(readingSource(record));
