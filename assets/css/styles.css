@@ -490,3 +490,14 @@
  .landing-screen{overflow-y:auto}
  .landing-content,.landing-credits{pointer-events:auto}
 }
+.findings-charts{display:grid;gap:14px;margin:14px 0}
+.findings-charts>div{background:#112e38;border-radius:10px;padding:12px 14px;min-width:0}
+.findings-charts h4{margin:0 0 8px;font-size:.92rem}
+.findings-charts p{margin:8px 0 0}
+.findings-bar{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;
+ margin-top:8px;font-size:.8rem;font-variant-numeric:tabular-nums
+}
+.findings-bar-track{grid-column:1/-1;height:8px;background:#284652;border-radius:6px;overflow:hidden}
+.findings-bar-track span{display:block;height:100%;background:#45c4bf}
+.findings-bar[data-network="river"] .findings-bar-track span{background:#b69aff}

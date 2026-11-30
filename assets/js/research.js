@@ -358,27 +358,47 @@ function renderRiverAnalysis(river){
  return section;
 }
 
+function findingsBar(label,count,total,network){
+ const row=researchElement('div');
+ row.className='findings-bar';
+ row.dataset.network=network;
+ const share=total?count/total:0;
+ const percentage=new Intl.NumberFormat('en',{style:'percent',maximumFractionDigits:1}).format(share);
+ const value=researchElement('span',total?`${count} of ${total} (${percentage})`:'No assessable readings');
+ const track=researchElement('div');
+ track.className='findings-bar-track';
+ track.setAttribute('aria-hidden','true');
+ const fill=researchElement('span');
+ fill.style.width=`${share*100}%`;
+ track.append(fill);
+ row.append(researchElement('span',label),value,track);
+ return row;
+}
+
 function renderFinalFindings({lakeMonthly,river}){
  const section=researchElement('section');
  section.append(researchElement('h3','Final Findings'));
  const isQ4=record=>record.period>='2024-10'&&record.period<='2024-12';
  const lake=lakeMonthly.filter(isQ4),tributaries=(river?.monthly??[]).filter(isQ4);
- section.append(researchElement('p','October–December 2024 is the shared sampling window for the bundled lake and river data. The counts below compare individual readings with the configured Class C reference ranges.'));
+ section.append(researchElement('p','October–December 2024 is the shared sampling window for the bundled lake and river data. The bars show the percentage of assessable readings outside the configured Class C reference ranges.'));
  const summarize=(records,key)=>{
   const assessed=records.filter(record=>record.parameter===key&&guidelineStatus(record)!=='unknown');
   const outside=assessed.filter(record=>guidelineStatus(record)==='outside');
   return {assessed:assessed.length,outside};
  };
- const describe=({assessed,outside})=>assessed?`${outside.length} of ${assessed}`:'No assessable readings';
- const findings=researchElement('ul');
+ const findings=researchElement('div');
+ findings.className='findings-charts';
  for(const [key,label] of [
   ['DO','Dissolved oxygen below the reference minimum'],
   ['BOD','Biochemical oxygen demand above the reference maximum'],
   ['pH','pH outside the reference range']
  ]){
   const lakeResult=summarize(lake,key),riverResult=summarize(tributaries,key);
-  findings.append(researchElement('li',
-   `${label}. Lake stations: ${describe(lakeResult)}. River stations: ${describe(riverResult)}.`));
+  const chart=researchElement('div');
+  chart.append(researchElement('h4',label),
+   findingsBar('Lake readings',lakeResult.outside.length,lakeResult.assessed,'lake'),
+   findingsBar('River readings',riverResult.outside.length,riverResult.assessed,'river'));
+  findings.append(chart);
  }
  if(tributaries.length){
   const flaggedMonths=new Map();
@@ -390,7 +410,11 @@ function renderFinalFindings({lakeMonthly,river}){
   const recurring=[...flaggedMonths.values()].filter(months=>months.size>=2).length;
   const assessableStations=new Set(tributaries.filter(record=>
    ['DO','BOD'].includes(record.parameter)&&guidelineStatus(record)!=='unknown').map(record=>record.station_id));
-  findings.append(researchElement('li',`${recurring} of ${assessableStations.size} river stations with an assessable oxygen reading had low dissolved oxygen or high biochemical oxygen demand in at least two months.`));
+  const chart=researchElement('div');
+  chart.append(researchElement('h4','Recurring oxygen flags at river stations'),
+   findingsBar('Stations flagged in 2+ months',recurring,assessableStations.size,'river'),
+   researchElement('p','A station was flagged for low dissolved oxygen or high biochemical oxygen demand.'));
+  findings.append(chart);
  }
  section.append(findings,researchElement('p','Counts use exact readings that can be compared with the configured references. Missing and below-limit results are excluded. The Q4 transcriptions are pending review, and this three-month comparison supports follow-up at flagged sites.'));
  const sources=researchElement('p');
